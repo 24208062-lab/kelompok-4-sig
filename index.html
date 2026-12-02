@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WebGIS persebaran sekolah dan pariwisata Kota Kotamobagu">
+  <title>WebGIS Kotamobagu | Sekolah & Pariwisata</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><i class="fa-solid fa-map-location-dot"></i></div>
+      <div><h1>WebGIS Kotamobagu</h1><p>Sistem Informasi Sekolah & Pariwisata</p></div>
+    </div>
+    <div class="top-actions">
+      <span class="live-status"><span></span> Peta interaktif</span>
+      <button id="darkModeToggle" class="icon-btn" type="button" title="Ganti tema" aria-label="Ganti tema"><i class="fa-solid fa-moon"></i></button>
+      <button id="panelToggle" class="icon-btn mobile-only" type="button" aria-expanded="true" aria-controls="sidePanel" title="Buka/tutup panel"><i class="fa-solid fa-bars"></i></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside id="sidePanel" class="sidebar">
+      <div class="sidebar-heading"><div><span class="eyebrow">WILAYAH PEMETAAN</span><h2 id="regionName">Kota Kotamobagu</h2><p>Sulawesi Utara, Indonesia</p></div><span class="region-icon"><i class="fa-solid fa-location-dot"></i></span></div>
+
+      <section class="panel-section">
+        <div class="section-title"><h3><i class="fa-solid fa-chart-simple"></i> Ringkasan data</h3><span class="tiny-label">DATA</span></div>
+        <div class="stat-grid">
+          <article class="stat-card school"><div class="stat-icon"><i class="fa-solid fa-school"></i></div><span>Sekolah</span><strong id="countSekolah">0</strong></article>
+          <article class="stat-card tourism"><div class="stat-icon"><i class="fa-solid fa-mountain-sun"></i></div><span>Pariwisata</span><strong id="countPariwisata">0</strong></article>
+        </div>
+        <div class="total-row"><span><i class="fa-solid fa-map-pin"></i> Total objek terdata</span><strong id="countTotal">0</strong></div>
+        <div class="total-row"><span><i class="fa-solid fa-eye"></i> Objek tampil</span><strong id="countVisible">0</strong></div>
+      </section>
+
+      <section class="panel-section" id="peta">
+        <div class="section-title"><h3><i class="fa-solid fa-sliders"></i> Filter & pencarian</h3></div>
+        <label class="field-label">Kategori objek</label>
+        <div class="segmented" role="radiogroup" aria-label="Filter kategori">
+          <label><input type="radio" name="kategori" value="Semua" checked><span>Semua</span></label>
+          <label><input type="radio" name="kategori" value="Sekolah"><span>Sekolah</span></label>
+          <label><input type="radio" name="kategori" value="Pariwisata"><span>Wisata</span></label>
+        </div>
+        <label class="field-label" for="filterKecamatan">Kecamatan</label>
+        <select id="filterKecamatan" class="control"><option value="Semua">Semua kecamatan</option></select>
+        <label class="field-label" for="searchInput">Cari nama lokasi</label>
+        <div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" class="control" type="search" placeholder="Contoh: sekolah, taman..." autocomplete="off"></div>
+        <div class="button-row">
+          <button id="resetView" class="btn btn-secondary" type="button"><i class="fa-solid fa-house"></i> Reset peta</button>
+          <button id="locateMe" class="btn btn-primary" type="button"><i class="fa-solid fa-location-crosshairs"></i> Lokasi saya</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title"><h3><i class="fa-solid fa-chart-pie"></i> Statistik kategori</h3></div>
+        <div class="chart-box"><canvas id="statsChart" aria-label="Grafik jumlah sekolah dan pariwisata"></canvas></div>
+        <div id="rankingList" class="ranking-list"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title"><h3><i class="fa-solid fa-bullseye"></i> Analisis radius</h3></div>
+        <p class="help-text">Aktifkan lokasi saya, lalu pilih radius untuk melihat objek di sekitar lokasi Anda.</p>
+        <div class="segmented radius-options">
+          <label><input type="radio" name="buffer" value="0" checked><span>Off</span></label>
+          <label><input type="radio" name="buffer" value="1000"><span>1 km</span></label>
+          <label><input type="radio" name="buffer" value="3000"><span>3 km</span></label>
+          <label><input type="radio" name="buffer" value="5000"><span>5 km</span></label>
+        </div>
+        <div id="bufferStats" class="buffer-info" hidden><i class="fa-solid fa-circle-check"></i> <strong id="bufferCount">0</strong> objek dalam radius terpilih.</div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title"><h3><i class="fa-solid fa-file-export"></i> Data & laporan</h3></div>
+        <div class="export-grid">
+          <button id="exportExcel" class="btn btn-export" type="button"><i class="fa-solid fa-file-excel"></i> Excel</button>
+          <button id="exportCSV" class="btn btn-export" type="button"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <button id="printMap" class="btn btn-export full" type="button"><i class="fa-solid fa-file-pdf"></i> Cetak / Simpan PDF</button>
+        </div>
+      </section>
+
+      <section id="dataNotice" class="notice" hidden><strong><i class="fa-solid fa-circle-exclamation"></i> Informasi data</strong><p id="dataNoticeText"></p></section>
+      <div class="sidebar-footer">Kelompok 4 · WebGIS Sekolah & Pariwisata<br><span id="dataSource">Sumber: pengumpulan data kelompok</span> · <span id="dataYear">2026</span></div>
+    </aside>
+
+    <section class="map-area">
+      <div class="map-toolbar">
+        <div><span class="eyebrow">PETA PERSEBARAN</span><h2>Sekolah & Destinasi Pariwisata</h2></div>
+        <div class="map-tools"><span class="map-count"><i class="fa-solid fa-location-dot"></i> <b id="mapCount">0</b> lokasi</span></div>
+      </div>
+      <div class="map-frame"><div id="map"></div><div id="mapLoading" class="map-loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data peta...</div></div>
+      <div class="map-caption"><span><i class="fa-solid fa-circle-info"></i> Pilih marker untuk melihat informasi lokasi.</span><span>Basemap © OpenStreetMap · Leaflet</span></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
